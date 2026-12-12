@@ -1,0 +1,43 @@
+name: ZhuanMaQi
+options:
+  bundleIdPrefix: com.dsh
+  deploymentTarget:
+    iOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+
+targets:
+  ZhuanMaQi:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+      - path: App/Resources
+        buildPhase: resources
+      - path: App/Assets.xcassets
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dsh.zhuanmaqi
+        PRODUCT_NAME: ZhuanMaQi
+        INFOPLIST_FILE: App/Info.plist
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+
+schemes:
+  ZhuanMaQi:
+    build:
+      targets:
+        ZhuanMaQi: all
+    run:
+      config: Debug
+    archive:
+      config: Release

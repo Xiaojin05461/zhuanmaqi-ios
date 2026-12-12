@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1054D8">
+<title>转码器</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #E8E8E1;
+    font-family: "Songti SC", "宋体", "SimSun", "Microsoft YaHei", system-ui, sans-serif;
+    color: #1a1a1a;
+    display: flex;
+    justify-content: center;
+  }
+  .app {
+    width: 100%;
+    max-width: 640px;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: #FDFDF9;
+    box-shadow: 0 0 18px rgba(0,0,0,.18);
+  }
+  /* 标题栏（沿用桌面版配色） */
+  .titlebar {
+    height: 56px;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: linear-gradient(90deg, #0F50D6 0%, #4698F6 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(10,30,90,.35);
+  }
+  .logo {
+    width: 30px; height: 30px;
+    border-radius: 7px;
+    background: linear-gradient(180deg, #F0604B 0%, #B41F16 100%);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);
+    margin-right: 10px;
+    user-select: none;
+  }
+  .title {
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-shadow: 0 1px 1px rgba(10,30,90,.55);
+  }
+  .body {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 14px 8px;
+    min-height: 0;
+  }
+  .label {
+    font-size: 15px;
+    font-weight: 600;
+    color: #111;
+    margin: 6px 0 5px;
+    user-select: none;
+  }
+  textarea {
+    width: 100%;
+    flex: 1 1 0;
+    min-height: 96px;
+    resize: none;
+    padding: 10px;
+    font-family: "Songti SC", "宋体", "SimSun", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #141414;
+    background: #fff;
+    border: 1px solid #000;
+    border-radius: 0;
+    outline: none;
+    box-shadow: inset 2px 2px 4px rgba(0,0,0,.18), inset -1px -1px 0 rgba(255,255,255,.6);
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  textarea::placeholder { color: #9a9a90; }
+  .buttons {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0 2px;
+    flex: 0 0 auto;
+  }
+  button {
+    flex: 1;
+    height: 42px;
+    font-family: inherit;
+    font-size: 15px;
+    color: #1a1a1a;
+    background: linear-gradient(180deg, #F5F5EF 0%, #CFCFC7 100%);
+    border: 1px solid #8f8f88;
+    border-radius: 3px;
+    box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 rgba(0,0,0,.12);
+    cursor: pointer;
+    user-select: none;
+  }
+  button:active { background: #D0D0C8; box-shadow: inset 1px 1px 2px rgba(0,0,0,.25); }
+  .statusbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
+    background: #F5F5ED;
+    border-top: 2px groove #9a9a90;
+    font-size: 12px;
+    color: #333;
+    user-select: none;
+  }
+  .statusbar .code { white-space: nowrap; }
+  .statusbar .hint {
+    color: #6f6f68;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: right;
+    flex: 1;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 90px;
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(0,0,0,.78);
+    color: #fff;
+    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 18px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+    z-index: 9;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="titlebar">
+    <div class="logo">文</div>
+    <div class="title">转码器</div>
+  </div>
+  <div class="body">
+    <div class="label">打字：</div>
+    <textarea id="input" placeholder="在这里输入或粘贴文字，自动识别乱码方向…" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    <div class="label">结果：</div>
+    <textarea id="output" placeholder="转换结果会显示在这里" readonly spellcheck="false"></textarea>
+    <div class="buttons">
+      <button id="copyBtn" type="button">复制结果</button>
+      <button id="clearBtn" type="button">清空</button>
+    </div>
+  </div>
+  <div class="statusbar">
+    <span class="code">码表: 3755 字</span>
+    <span class="hint" id="hint">直接粘贴文字，自动识别乱码方向</span>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------- 编码器 ----------------
+  var strictUtf8, lenientUtf8, utf8Encoder, gbkDecoder;
+  try {
+    strictUtf8 = new TextDecoder("utf-8", { fatal: true });
+    lenientUtf8 = new TextDecoder("utf-8", { fatal: false });
+    utf8Encoder = new TextEncoder();
+    try { gbkDecoder = new TextDecoder("gbk"); }
+    catch (e1) { gbkDecoder = new TextDecoder("gb18030"); }
+  } catch (e) {
+    document.getElementById("hint").textContent = "当前浏览器不支持所需编码 API";
+    return;
+  }
+
+  // 运行时构建 GBK 字符 → 双字节码 的映射表（约 2.4 万项，毫秒级）
+  var gbkMap = new Map();
+  (function buildGbkMap() {
+    for (var hi = 0x81; hi <= 0xFE; hi++) {
+      for (var lo = 0x40; lo <= 0xFE; lo++) {
+        if (lo === 0x7F) continue;
+        var ch = gbkDecoder.decode(new Uint8Array([hi, lo]));
+        if (ch.length === 1 && !gbkMap.has(ch)) gbkMap.set(ch, (hi << 8) | lo);
+      }
+    }
+  })();
+
+  // GB2312 一级常用字（约 3755 字）
+  var commonCjk = new Set();
+  (function buildCommon() {
+    for (var hi = 0xB0; hi <= 0xD7; hi++) {
+      for (var lo = 0xA1; lo <= 0xFE; lo++) {
+        var ch = gbkDecoder.decode(new Uint8Array([hi, lo]));
+        if (ch.length === 1) commonCjk.add(ch);
+      }
+    }
+  })();
+
+  // ---------------- 识别逻辑（与桌面版一致） ----------------
+  function textScore(s) {
+    if (!s.length) return 0;
+    var good = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c === 13 || c === 10 || c === 9 || c === 32) { good++; continue; }
+      if (c < 0x80) { good++; continue; }
+      if (commonCjk.has(s.charAt(i))) { good++; continue; }
+      if ((c >= 0x3000 && c <= 0x303F) || (c >= 0xFF00 && c <= 0xFFEF)) { good++; continue; }
+    }
+    return good / s.length;
+  }
+
+  function isAscii(s) {
+    for (var i = 0; i < s.length; i++) if (s.charCodeAt(i) > 0x7F) return false;
+    return true;
+  }
+
+  function gbkEncodeStrict(s) {
+    var out = [];
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c < 0x80) { out.push(c); continue; }
+      var code = gbkMap.get(s.charAt(i));
+      if (code === undefined) return null;
+      out.push(code >> 8, code & 0xFF);
+    }
+    return new Uint8Array(out);
+  }
+
+  function gbkEncodeLenient(s) {
+    var out = [];
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c < 0x80) { out.push(c); continue; }
+      var code = gbkMap.get(s.charAt(i));
+      if (code === undefined) { out.push(0x3F); continue; }
+      out.push(code >> 8, code & 0xFF);
+    }
+    return new Uint8Array(out);
+  }
+
+  function countBad(s) {
+    var n = 0;
+    for (var i = 0; i < s.length; i++) if (s.charCodeAt(i) === 0xFFFD) n++;
+    return n;
+  }
+
+  function convert(src) {
+    if (src.length === 0) return { out: "", hint: "直接粘贴文字，自动识别乱码方向" };
+    if (isAscii(src)) return { out: src, hint: "纯 ASCII 文本，无需转换" };
+
+    var sIn = textScore(src);
+
+    // 1) 完整恢复
+    var b1 = gbkEncodeStrict(src);
+    if (b1) {
+      var r1 = null;
+      try { r1 = strictUtf8.decode(b1); } catch (e) { r1 = null; }
+      if (r1 !== null && r1.indexOf("\uFFFD") < 0) {
+        var s1 = textScore(r1);
+        if (s1 >= 0.7 && (sIn < 0.7 || s1 >= sIn)) {
+          return { out: r1, hint: "自动识别：已按 GBK → UTF-8 修复乱码" };
+        }
+      }
+    }
+
+    // 2) 宽松恢复（允许少量坏字节）
+    var lenient = lenientUtf8.decode(gbkEncodeLenient(src));
+    var s2 = textScore(lenient);
+    var bad = countBad(lenient);
+    if (s2 >= 0.8 && bad <= Math.max(1, Math.floor(lenient.length / 10)) && s2 > sIn + 0.2) {
+      return { out: lenient, hint: "自动识别：已按 GBK → UTF-8 修复（部分字符可能丢失）" };
+    }
+
+    // 3) 源文本含损坏字符
+    if (src.indexOf("\uFFFD") >= 0) {
+      return { out: src, hint: "自动识别：文本已损坏（数据丢失），无法完整还原" };
+    }
+
+    // 4) 正常文本 → UTF-8 → GBK 乱码视图
+    var mojibake = gbkDecoder.decode(utf8Encoder.encode(src));
+    return { out: mojibake, hint: "自动识别：按 UTF-8 → GBK 转换" };
+  }
+
+  // ---------------- 界面 ----------------
+  var inputEl = document.getElementById("input");
+  var outputEl = document.getElementById("output");
+  var hintEl = document.getElementById("hint");
+  var toastEl = document.getElementById("toast");
+  var timer = null;
+
+  function run() {
+    var r = convert(inputEl.value);
+    outputEl.value = r.out;
+    hintEl.textContent = r.hint;
+  }
+
+  inputEl.addEventListener("input", function () {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(run, 160);
+  });
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 1200);
+  }
+
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    var text = outputEl.value;
+    if (!text) { toast("结果为空"); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast("已复制"); },
+        function () { fallbackCopy(text); });
+    } else {
+      fallbackCopy(text);
+    }
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); toast("已复制"); }
+    catch (e) { toast("复制失败，请手动选择"); }
+    document.body.removeChild(ta);
+  }
+
+  document.getElementById("clearBtn").addEventListener("click", function () {
+    inputEl.value = "";
+    run();
+    inputEl.focus();
+  });
+
+  run();
+
+  // ---------------- 自检（仅 URL 带 #selftest 时运行） ----------------
+  if (location.hash === "#selftest") {
+    var lines = [];
+    function T(name, input, expect, loose) {
+      var r = convert(input);
+      var ok = loose ? r.out.indexOf(expect) === 0 : r.out === expect;
+      lines.push((ok ? "PASS" : "FAIL") + " | " + name +
+        " | in=" + JSON.stringify(input) +
+        " | out=" + JSON.stringify(r.out) +
+        (ok ? "" : " | exp=" + JSON.stringify(expect)));
+    }
+    var hello  = "\u4F60\u597D";                                                    // 你好
+    var zw     = "\u4E2D\u6587";                                                    // 中文
+    var yi     = "\u4E00";                                                          // 一
+    var dh     = "\u5927\u8BDD\u897F\u6E38";                                        // 大话西游
+    var ai     = "\u4EBA\u5DE5\u667A\u80FD";                                        // 人工智能
+    var longT  = "\u4F60\u597D\uFF0C\u8FD9\u662F\u4E00\u6BB5\u6D4B\u8BD5\u6587\u672C"; // 你好，这是一段测试文本
+    var m = function (s) { return gbkDecoder.decode(utf8Encoder.encode(s)); };
+
+    T("moji->fix", m(hello), hello);
+    T("cn->moji", hello, m(hello));
+    T("single-char", yi, m(yi));
+    T("cn->moji-2", zw, m(zw));
+    T("moji->fix-2", m(dh), dh);
+    T("cn->moji-3", ai, m(ai));
+    T("long-moji", m(longT), longT.slice(0, -1), true);
+    T("fffd-damaged", "\u4E00\uFFFD\u4E8C", "\u4E00\uFFFD\u4E8C");
+    T("mixed-moji", "abc " + m(hello) + " xyz", "abc " + hello + " xyz");
+    T("mixed-cn", "abc " + hello + " xyz", "abc " + m(hello) + " xyz");
+    T("ascii", "ABC123", "ABC123");
+
+    var pre = document.createElement("pre");
+    pre.id = "selftest-out";
+    pre.textContent = lines.join("\n");
+    document.body.appendChild(pre);
+  }
+})();
+</script>
+</body>
+</html>
